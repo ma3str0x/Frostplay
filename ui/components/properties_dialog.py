@@ -163,9 +163,11 @@ class PropertiesDialog(QDialog):
     def _on_open_location(self) -> None:
         filepath = self.properties.file_location
         if filepath and os.path.exists(filepath):
-            subprocess.Popen(f'explorer /select,"{os.path.normpath(filepath)}"')
+            norm = os.path.normpath(filepath)
+            subprocess.Popen(["explorer.exe", f"/select,{norm}"])
         elif filepath and os.path.isdir(os.path.dirname(filepath)):
-            subprocess.Popen(f'explorer "{os.path.normpath(os.path.dirname(filepath))}"')
+            norm_dir = os.path.normpath(os.path.dirname(filepath))
+            subprocess.Popen(["explorer.exe", norm_dir])
 
     def mousePressEvent(self, e: QMouseEvent | None) -> None:
         if e and e.button() == Qt.MouseButton.LeftButton:

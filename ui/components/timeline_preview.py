@@ -13,6 +13,8 @@ class TimelinePreview(QWidget):
 
         self.setFixedSize(184, 134)
         self.current_seconds = -1.0
+        self._rendered_sec: int | None = None
+        self._rendered_pixmap_key: int | None = None
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(4, 4, 4, 6)
@@ -49,26 +51,45 @@ class TimelinePreview(QWidget):
 
     def set_preview(self, seconds: float, pixmap: QPixmap | None) -> None:
         self.current_seconds = seconds
-        self.time_label.setText(self._format_time(seconds))
+        sec_int = max(0, int(round(seconds)))
+        if sec_int != self._rendered_sec:
+            self._rendered_sec = sec_int
+            self.time_label.setText(self._format_time(seconds))
+
         if pixmap and not pixmap.isNull():
-            rounded = self._round_pixmap(pixmap, 176, 99, 6)
-            self.thumb_label.setPixmap(rounded)
-        else:
+            key = pixmap.cacheKey()
+            if key != self._rendered_pixmap_key:
+                self._rendered_pixmap_key = key
+                if (
+                    pixmap.width() == 176
+                    and pixmap.height() == 99
+                    and pixmap.hasAlphaChannel()
+                ):
+                    self.thumb_label.setPixmap(pixmap)
+                else:
+                    rounded = self._round_pixmap(pixmap, 176, 99, 6)
+                    self.thumb_label.setPixmap(rounded)
+        elif self._rendered_pixmap_key != 0:
+            self._rendered_pixmap_key = 0
             self.thumb_label.clear()
             self.thumb_label.setText("Loading...")
 
     def update_pixmap_if_matching(self, sec: int, pixmap: QPixmap) -> None:
         if abs(self.current_seconds - sec) <= 1.5:
-            rounded = self._round_pixmap(pixmap, 176, 99, 6)
-            self.thumb_label.setPixmap(rounded)
+            self._rendered_pixmap_key = pixmap.cacheKey()
+            if pixmap.width() == 176 and pixmap.height() == 99 and pixmap.hasAlphaChannel():
+                self.thumb_label.setPixmap(pixmap)
+            else:
+                rounded = self._round_pixmap(pixmap, 176, 99, 6)
+                self.thumb_label.setPixmap(rounded)
 
     def position_above(self, slider: QWidget, x_in_slider: int) -> None:
         global_pos = slider.mapToGlobal(QPoint(x_in_slider, 0))
         desired_x = global_pos.x() - (self.width() // 2)
         desired_y = global_pos.y() - self.height() - 10
 
-        # Clamp within available screen geometry
-        screen = QApplication.primaryScreen()
+        # Clamp within available geometry of the monitor containing the slider
+        screen = slider.screen() or QApplication.primaryScreen()
         if screen:
             geo = screen.availableGeometry()
             desired_x = max(geo.left() + 10, min(desired_x, geo.right() - self.width() - 10))

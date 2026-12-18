@@ -17,6 +17,7 @@ class MpvPlayer(PlayerInterface):
         self._tracks: list[Track] = []
         self._audio_lavfi: str = ""
         self._video_lavfi: str = ""
+        self._applied_lavfi: str = ""
         self._blanket_fill_enabled: bool = False
         self._window_w: int = 0
         self._window_h: int = 0
@@ -45,6 +46,13 @@ class MpvPlayer(PlayerInterface):
         # Keep open after file ends so we can seek back
         self.mpv.keep_open = True
         self.mpv.lavfi_complex = ""
+        try:
+            # Cap demuxer buffers for local playback (saves ~160 MB RAM vs 200 MB default)
+            self.mpv.demuxer_max_bytes = "32MiB"
+            self.mpv.demuxer_max_back_bytes = "8MiB"
+            self.mpv.vd_lavc_dr = True
+        except Exception:
+            pass
 
         @self.mpv.property_observer('video-params')  # type: ignore[untyped-decorator]
         def on_video_params(name: str, value: Any) -> None:
@@ -61,7 +69,7 @@ class MpvPlayer(PlayerInterface):
         @self.mpv.property_observer('track-list')  # type: ignore[untyped-decorator]
         def on_track_list(name: str, value: Any) -> None:
             new_tracks = self._extract_tracks_from_mpv()
-            if new_tracks:
+            if new_tracks and new_tracks != self._tracks:
                 self._tracks = new_tracks
                 log_perf("PLAYER", f"on_track_list observer found {len(new_tracks)} tracks")
                 if self._tracks_callback:
@@ -93,8 +101,10 @@ class MpvPlayer(PlayerInterface):
         self._current_file = filepath
         self._video_lavfi = ""
         self._audio_lavfi = ""
+        self._applied_lavfi = ""
         self._video_w = 0
         self._video_h = 0
+        self._tracks = []
         self.mpv.lavfi_complex = ""
         try:
             self.mpv.vid = 1
@@ -108,6 +118,10 @@ class MpvPlayer(PlayerInterface):
 
 
     def play_pause(self) -> None:
+        if self.mpv.pause is True and getattr(self.mpv, "eof_reached", False) is True:
+            self.mpv.time_pos = 0.0
+            self.mpv.pause = False
+            return
         self.mpv.pause = not self.mpv.pause
 
     def seek(self, seconds: float, absolute: bool = True) -> None:
@@ -130,11 +144,15 @@ class MpvPlayer(PlayerInterface):
             parts.append(self._audio_lavfi)
         combined = ";".join(parts)
 
+        if combined == self._applied_lavfi:
+            return
+
         pos = self.get_position()
         was_playing = self.is_playing()
 
         try:
             self.mpv.lavfi_complex = combined
+            self._applied_lavfi = combined
             if not self._video_lavfi:
                 try:
                     self.mpv.command("set", "vid", "auto")
@@ -150,6 +168,7 @@ class MpvPlayer(PlayerInterface):
             self._video_lavfi = ""
             try:
                 self.mpv.lavfi_complex = self._audio_lavfi
+                self._applied_lavfi = self._audio_lavfi
                 self.mpv.command("set", "vid", "auto")
                 if was_playing and self.mpv.pause:
                     self.mpv.pause = False
@@ -206,6 +225,7 @@ class MpvPlayer(PlayerInterface):
         self._tracks = []
         self._audio_lavfi = ""
         self._video_lavfi = ""
+        self._applied_lavfi = ""
         self.mpv.lavfi_complex = ""
         try:
             self.mpv.vid = 1

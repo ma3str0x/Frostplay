@@ -56,3 +56,36 @@ def test_tracks_panel_population_and_signals(qtbot: Any) -> None:
 
     selections = blocker.args[0]
     assert selections[0].volume == 0.5
+
+
+def test_tracks_panel_persists_levels_across_files(qtbot: Any) -> None:
+    panel = TracksPanel()
+    qtbot.addWidget(panel)
+
+    file1_tracks = [
+        Track(index=1, language="eng", codec="aac"),
+        Track(index=2, language="ukr", codec="opus"),
+    ]
+    panel.set_tracks(file1_tracks)
+
+    # Adjust Track 1 volume and disable Track 2
+    panel._rows[0].slider.setValue(35)
+    panel._rows[1].checkbox.setChecked(False)
+
+    # Simulate opening a different file with 3 tracks
+    file2_tracks = [
+        Track(index=1, language="jpn", codec="aac"),
+        Track(index=2, language="eng", codec="aac"),
+        Track(index=3, language="ukr", codec="ac3"),
+    ]
+    with qtbot.waitSignal(panel.mix_changed) as blocker:
+        panel.set_tracks(file2_tracks)
+
+    selections = blocker.args[0]
+    assert len(selections) == 3
+    assert selections[0].volume == 0.35
+    assert selections[0].enabled is True
+    assert selections[1].enabled is False
+    assert selections[2].volume == 1.0
+    assert selections[2].enabled is True
+

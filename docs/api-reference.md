@@ -57,7 +57,14 @@ Abstract base class for all player implementations.
 | `get_position` | `() -> float` | Current playback position (seconds) |
 | `get_duration` | `() -> float` | Total duration (seconds) |
 | `is_playing` | `() -> bool` | Whether currently playing |
-| `set_volume` | `(volume: int) -> None` | Set master volume (0–100) |
+| `set_volume` | `(volume: int) -> None` | Set master volume (0–200) |
+| `set_speed` | `(speed: float) -> None` | Set playback speed multiplier |
+| `get_speed` | `() -> float` | Current playback speed |
+| `close` | `() -> None` | Stop playback and reset current media state |
+| `destroy` | `() -> None` | Release underlying resources on exit |
+| `set_aspect_ratio_callback` | `(callback: object) -> None` | Register callback when video aspect ratio updates |
+| `get_video_ratio` | `() -> float` | Current display aspect ratio (`0.0` if unknown) |
+| `set_blanket_fill` | `(window_w: int, window_h: int, enabled: bool) -> None` | Toggle ambient blur filter for black bars |
 
 ---
 
@@ -153,6 +160,8 @@ class Config:
     wheel_volume_control: bool = True
     allow_volume_200: bool = False
     blanket_fill: bool = False
+    master_volume: int = 100
+    track_settings: dict[str, dict[str, int | bool]] = field(default_factory=dict)
 ```
 
 ### `load_config(config_path: str = CONFIG_PATH) -> Config`
@@ -185,9 +194,17 @@ Initializes the SQLite database. Creates tables if they don't exist:
 
 Adds a record to the `history` table with the current date/time (ISO format).
 
-### `get_history(limit: int = 50, db_path: str = "mixer.db") -> list[str]`
+### `get_history(limit: int = 50, db_path: str = DB_PATH) -> list[str]`
 
 Returns unique file paths sorted by last opened date (newest first). Maximum `limit` records.
+
+### `remove_from_history(file_path: str, db_path: str = DB_PATH) -> None`
+
+Deletes all history entries matching `file_path`.
+
+### `clear_history(db_path: str = DB_PATH) -> None`
+
+Deletes all rows from the `history` table.
 
 ---
 
@@ -210,8 +227,12 @@ Main application window. Orchestrates all components and connects them via signa
 | Key | Action |
 |-----|--------|
 | `Space` | Play / Pause |
-| `←` | Seek −10s |
-| `→` | Seek +10s |
+| `←` | Seek −10s (playing) / −1s (paused) |
+| `→` | Seek +10s (playing) / +1s (paused) |
+| `F` | Toggle Fullscreen |
+| `Esc` | Exit Fullscreen |
+| `C` | Toggle Crop (Panscan) |
+| `Ctrl+I` | Media Properties dialog |
 
 **Internal slots:**
 
@@ -281,7 +302,10 @@ Floating panel (Tool Window) for managing audio tracks.
 
 | Method | Description |
 |--------|-------------|
-| `set_tracks(tracks: list[Track])` | Populate the panel with track rows |
+| `set_tracks(tracks: list[Track])` | Populate the panel with track rows, restoring remembered levels |
+| `load_saved_states(states)` | Restore persisted `(volume, enabled)` states per track index |
+| `get_saved_states()` | Return remembered `(volume, enabled)` states per track index |
+| `set_allow_volume_200(allowed: bool)` | Update master volume slider maximum (100% or 200%) |
 
 ---
 
@@ -329,9 +353,22 @@ Settings interface card for customizing player behaviors.
 | `blanket_fill_changed` | `(bool)` | Emitted when blanket fill default is toggled |
 
 **Settings managed:**
-- Default video folder path (`QLineEdit` + browse button)
+- Default video folder path (`LineEdit` + browse button)
 - Show video previews in history (`CheckBox`)
 - Control volume with mouse wheel (`CheckBox`)
 - Allow volume boost up to 200% (`CheckBox`)
 - Blanket Fill mode (`CheckBox`)
+
+---
+
+## Additional Core & UI Modules
+
+- **`core/blanket_fill.py`** — `compute_blanket_fill_filter(...)` builds the `avgblur` + `eq` ambient fill filter graph.
+- **`core/media_properties.py`** — `get_media_properties(filepath, player)` extracts `MediaProperties` from `mpv` with `ffprobe` fallback.
+- **`core/preview_generator.py`** — `PreviewGenerator` runs an event-driven `_PreviewThread` (`threading.Event`) with a bounded 100-frame cache.
+- **`core/thumbnail.py`** — `ThumbnailManager` caches history thumbnails in `%LOCALAPPDATA%\Frostplay\thumbnails`.
+- **`core/perf.py`** — `log_perf()` writes timing logs only when `FROSTPLAY_DEBUG=1`.
+- **`ui/components/timeline_preview.py`** — `TimelinePreview` floating thumbnail tooltip above the seek slider.
+- **`ui/components/properties_dialog.py`** — `PropertiesDialog` frameless media metadata modal (`Ctrl+I`).
+- **`ui/components/volume_indicator.py`** — `VolumeIndicator` translucent OSD pill (`show_volume`, `show_message`).
 

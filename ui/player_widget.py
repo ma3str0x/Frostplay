@@ -1,3 +1,5 @@
+import os
+
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QDragEnterEvent, QDropEvent, QMouseEvent, QWheelEvent
 from PyQt6.QtWidgets import QVBoxLayout, QWidget
@@ -80,15 +82,17 @@ class PlayerWidget(QWidget):
         if event is not None:
             mime = event.mimeData()
             if mime is not None and mime.hasUrls():
-                event.acceptProposedAction()
+                if any(u.isLocalFile() and os.path.isfile(u.toLocalFile()) for u in mime.urls()):
+                    event.acceptProposedAction()
 
     def dropEvent(self, event: QDropEvent | None) -> None:
         if event is not None:
             mime = event.mimeData()
             if mime is not None and mime.hasUrls():
-                urls = mime.urls()
-                if urls:
-                    filepath = urls[0].toLocalFile()
-                    if filepath:
-                        self.file_dropped.emit(filepath)
-                event.acceptProposedAction()
+                for url in mime.urls():
+                    if url.isLocalFile():
+                        filepath = url.toLocalFile()
+                        if filepath and os.path.isfile(filepath):
+                            self.file_dropped.emit(filepath)
+                            event.acceptProposedAction()
+                            break

@@ -33,8 +33,8 @@ The main application window. Contains page navigation (Player, History, Settings
 
 Left sidebar with icons:
 - 🎬 **Player** (TOP) — main screen with video
-- 📜 **History** (TOP) — recently opened files list
-- ⚙️ **Settings** (BOTTOM) — placeholder for future settings
+- 📜 **History** (TOP) — recently opened files list with search and management
+- ⚙️ **Settings** (BOTTOM) — application configuration panel (`SettingsPanel`)
 
 > "Menu" and "Back" buttons are hidden (`setMenuButtonVisible(False)`, `setReturnButtonVisible(False)`).
 
@@ -182,8 +182,10 @@ Page with a list of recently opened files.
 
 | Element | Type | Description |
 |---------|------|-------------|
-| Title | `QLabel` | "Recent Files" |
-| list_widget | `ListWidget` | File list (qfluentwidgets) |
+| Title | `TitleLabel` | "Recent Files" |
+| search_edit | `SearchLineEdit` | Live search filter by file name or path |
+| btn_clear | `PushButton` | Clears all history entries |
+| list_widget | `ListWidget` | File list with right-click context menu (Play / Remove) and missing-file indicator |
 
 ### Signals
 
@@ -222,6 +224,14 @@ Page providing user configurations.
 | `volume_boost_changed` | `(bool)` | 200% volume boost checkbox changed |
 | `wheel_volume_changed` | `(bool)` | Mouse wheel volume checkbox changed |
 | `blanket_fill_changed` | `(bool)` | Blanket Fill checkbox changed |
+
+---
+
+## Auxiliary UI Components
+
+- **`TimelinePreview`** (`ui/components/timeline_preview.py`) — frameless tooltip card showing a rounded preview frame and timestamp above `ClickableSlider` on hover.
+- **`PropertiesDialog`** (`ui/components/properties_dialog.py`) — frameless modal displaying video/audio metadata (`Ctrl+I`) with "Open file location".
+- **`VolumeIndicator`** (`ui/components/volume_indicator.py`) — translucent OSD capsule with fade-out animation for mouse wheel volume changes.
  
 ---
  

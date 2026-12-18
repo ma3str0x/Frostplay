@@ -5,9 +5,44 @@ Usage:
 """
 
 import os
+import re
 import shutil
 import subprocess
 import sys
+
+from core import __version__
+
+
+def sync_version_info(project_dir: str, version: str) -> None:
+    """Sync version_info.txt with core.__version__ before PyInstaller build."""
+    version_file = os.path.join(project_dir, "version_info.txt")
+    if not os.path.isfile(version_file):
+        return
+
+    parts = [int(p) for p in version.split(".")[:4]]
+    while len(parts) < 4:
+        parts.append(0)
+    tuple_str = f"({parts[0]}, {parts[1]}, {parts[2]}, {parts[3]})"
+    dotted_str = f"{parts[0]}.{parts[1]}.{parts[2]}.{parts[3]}"
+
+    with open(version_file, encoding="utf-8") as f:
+        content = f.read()
+
+    content = re.sub(r"filevers=\([^)]+\)", f"filevers={tuple_str}", content)
+    content = re.sub(r"prodvers=\([^)]+\)", f"prodvers={tuple_str}", content)
+    content = re.sub(
+        r"StringStruct\('FileVersion',\s*'[^']+'\)",
+        f"StringStruct('FileVersion', '{dotted_str}')",
+        content,
+    )
+    content = re.sub(
+        r"StringStruct\('ProductVersion',\s*'[^']+'\)",
+        f"StringStruct('ProductVersion', '{dotted_str}')",
+        content,
+    )
+
+    with open(version_file, "w", encoding="utf-8") as f:
+        f.write(content)
 
 
 def find_iscc() -> str | None:
@@ -32,8 +67,11 @@ def main() -> None:
     os.chdir(project_dir)
 
     print("=" * 60)
-    print("Frostplay: Starting Automated Build Pipeline")
+    print(f"Frostplay v{__version__}: Starting Automated Build Pipeline")
     print("=" * 60)
+
+    # 0. Sync Windows EXE version metadata with core.__version__
+    sync_version_info(project_dir, __version__)
 
     # 1. Generate ICO if needed
     ico_path = os.path.join(project_dir, "img", "Frostplay.ico")
@@ -75,7 +113,7 @@ def main() -> None:
         print("To build the installer, install Inno Setup 6 and run 'ISCC.exe installer.iss'.")
         return
 
-    cmd_iscc = [iscc_path, "installer.iss"]
+    cmd_iscc = [iscc_path, f"/DMyAppVersion={__version__}", "installer.iss"]
     res_iscc = subprocess.run(cmd_iscc)
     if res_iscc.returncode != 0:
         print("ERROR: Inno Setup compilation failed!")
@@ -100,7 +138,7 @@ def main() -> None:
 
     print("\n" + "=" * 60)
     print("SUCCESS! Frostplay Setup Installer generated:")
-    setup_file = os.path.join(project_dir, "dist_installer", "Frostplay_Setup_v1.0.0.exe")
+    setup_file = os.path.join(project_dir, "dist_installer", f"Frostplay_Setup_v{__version__}.exe")
     if os.path.exists(setup_file):
         print(f"Path: {setup_file} ({os.path.getsize(setup_file) / (1024*1024):.1f} MB)")
     print("=" * 60)

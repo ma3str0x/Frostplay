@@ -55,8 +55,6 @@ IPC_SERVER_NAME = "frostplay_single_instance_ipc"
 
 def main() -> None:
     log_perf("MAIN", "main() started")
-    init_db()
-    log_perf("MAIN", "db initialized")
 
     app = QApplication(sys.argv)
     log_perf("MAIN", "QApplication created")
@@ -68,19 +66,21 @@ def main() -> None:
         if os.path.isfile(cand):
             file_to_open = cand
 
-    # Check if another instance of Frostplay is already running
+    # Check if another instance of Frostplay is already running before touching DB
     client_socket = QLocalSocket()
     client_socket.connectToServer(IPC_SERVER_NAME)
     if client_socket.waitForConnected(50):
-
-        # Another instance is already running; forward file argument if present
-        if file_to_open:
-            client_socket.write(file_to_open.encode("utf-8"))
-            client_socket.waitForBytesWritten(1000)
+        # Forward file argument or activation ping to the primary instance
+        payload = file_to_open if file_to_open else "__ACTIVATE__"
+        client_socket.write(payload.encode("utf-8"))
+        client_socket.waitForBytesWritten(1000)
         client_socket.disconnectFromServer()
         sys.exit(0)
 
-    # This is the primary instance: start IPC server
+    # This is the primary instance: initialize DB and start IPC server
+    init_db()
+    log_perf("MAIN", "db initialized")
+
     ipc_server = QLocalServer()
     ipc_server.removeServer(IPC_SERVER_NAME)
     ipc_server.listen(IPC_SERVER_NAME)
@@ -101,10 +101,11 @@ def main() -> None:
             return
 
         def _on_ready_read() -> None:
-            raw = sock.readAll().data().decode("utf-8").strip()
+            raw = sock.readAll().data().decode("utf-8", errors="replace").strip()
             log_perf("IPC", f"IPC data received: {raw}")
-            if raw and os.path.isfile(raw):
+            if raw and raw != "__ACTIVATE__" and os.path.isfile(raw):
                 window.open_file(raw)
+            if raw:
                 window.show()
                 if window.isMinimized():
                     window.showNormal()
@@ -112,6 +113,7 @@ def main() -> None:
                 window.activateWindow()
 
         sock.readyRead.connect(_on_ready_read)
+        sock.disconnected.connect(sock.deleteLater)
 
     ipc_server.newConnection.connect(_on_new_connection)
 

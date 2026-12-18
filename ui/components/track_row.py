@@ -16,14 +16,20 @@ from core.types import MixSelection, Track
 class TrackRow(SimpleCardWidget):  # type: ignore
     state_changed = pyqtSignal()
 
-    def __init__(self, track: Track, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        track: Track,
+        parent: QWidget | None = None,
+        initial_volume: int = 100,
+        initial_enabled: bool = True,
+    ) -> None:
         super().__init__(parent)
         self.track = track
 
         # Top row elements
         self.checkbox = CheckBox()
         self.checkbox.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.checkbox.setChecked(True)
+        self.checkbox.setChecked(initial_enabled)
         self.checkbox.stateChanged.connect(self._on_state_changed)
 
         self.icon = IconWidget(FluentIcon.MUSIC)
@@ -45,13 +51,14 @@ class TrackRow(SimpleCardWidget):  # type: ignore
         self.vol_icon = IconWidget(FluentIcon.VOLUME)
         self.vol_icon.setFixedSize(14, 14)
 
+        clamped_vol = max(0, min(100, initial_volume))
         self.slider = Slider(Qt.Orientation.Horizontal)
         self.slider.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.slider.setRange(0, 100)
-        self.slider.setValue(100)
+        self.slider.setValue(clamped_vol)
         self.slider.valueChanged.connect(self._on_slider_changed)
 
-        self.percent_label = CaptionLabel("100%")
+        self.percent_label = CaptionLabel(f"{clamped_vol}%")
         self.percent_label.setFixedWidth(35)
         self.percent_label.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
 

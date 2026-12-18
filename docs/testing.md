@@ -46,12 +46,14 @@ python -m pytest --cov=core --cov=db --cov=ui -v
 tests/
 ├── __init__.py
 ├── fixtures/                # Test fixtures (media files, etc.)
+├── test_blanket_fill.py     # core/blanket_fill.py — ambient blur filter math
 ├── test_mixer.py            # core/mixer.py — lavfi-complex builder
 ├── test_player.py           # core/player.py — MpvPlayer (with mocks)
+├── test_timeline_preview.py # TimelinePreview, PreviewGenerator & ClickableSlider
 ├── test_track_inspector.py  # core/track_inspector.py — ffprobe parsing
-├── test_tracks_panel.py     # UI: TracksPanel + TrackRow
-├── test_history.py          # db/history.py — history CRUD
-└── test_ui_smoke.py         # Smoke: MainWindow creates without crashing
+├── test_tracks_panel.py     # UI: TracksPanel + TrackRow + level persistence
+├── test_history.py          # db/history.py & HistoryPanel search/clear
+└── test_ui_smoke.py         # Smoke: MainWindow creation & Config roundtrip
 ```
 
 ---
@@ -91,7 +93,7 @@ def test_mpv_player_open(mock_inspect, mock_mpv):
     assert len(player.get_tracks()) == 1
 ```
 
-**Important:** `volume_max="150"` is passed to the MPV constructor — tests must account for this.
+**Important:** `volume_max="200"` is passed to the MPV constructor — tests must account for this.
 
 ### `core/track_inspector.py` — subprocess Mocks
 

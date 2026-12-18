@@ -31,6 +31,8 @@ class TracksPanel(QFrame):
         self.setMinimumWidth(420)
         self.setMaximumHeight(500)
         self._rows: list[TrackRow] = []
+        self._current_tracks: list[Track] | None = None
+        self._saved_states: dict[int, tuple[int, bool]] = {}
 
         title = SubtitleLabel("Audio Tracks")
         title.setContentsMargins(10, 10, 10, 0)
@@ -129,24 +131,50 @@ class TracksPanel(QFrame):
             self.master_vol_slider.setValue(max_val)
 
 
-    def set_tracks(self, tracks: list[Track]) -> None:
-        # Clear existing rows
-        for row in self._rows:
-            self.scroll_layout.removeWidget(row)
-            row.deleteLater()
-        self._rows.clear()
+    def load_saved_states(self, states: dict[int, tuple[int, bool]]) -> None:
+        """Load persisted (volume_percent, enabled) states keyed by track index."""
+        self._saved_states = dict(states)
 
-        # Add new rows
-        for track in tracks:
-            row = TrackRow(track)
-            row.state_changed.connect(self._on_row_changed)
-            self._rows.append(row)
-            # Insert before the stretch
-            self.scroll_layout.insertWidget(self.scroll_layout.count() - 1, row)
+    def get_saved_states(self) -> dict[int, tuple[int, bool]]:
+        """Return all remembered (volume_percent, enabled) states keyed by track index."""
+        return dict(self._saved_states)
+
+    def set_tracks(self, tracks: list[Track], emit_if_unchanged: bool = True) -> None:
+        if self._current_tracks is not None and tracks == self._current_tracks:
+            if emit_if_unchanged:
+                self._emit_mix()
+            return
+
+        self._current_tracks = list(tracks)
+        self.scroll_widget.setUpdatesEnabled(False)
+        try:
+            # Clear existing rows
+            for row in self._rows:
+                self.scroll_layout.removeWidget(row)
+                row.deleteLater()
+            self._rows.clear()
+
+            # Add new rows restoring remembered slider/checkbox positions
+            for track in tracks:
+                saved_vol, saved_enabled = self._saved_states.get(track.index, (100, True))
+                row = TrackRow(
+                    track,
+                    initial_volume=saved_vol,
+                    initial_enabled=saved_enabled,
+                )
+                row.state_changed.connect(self._on_row_changed)
+                self._rows.append(row)
+                # Insert before the stretch
+                self.scroll_layout.insertWidget(self.scroll_layout.count() - 1, row)
+        finally:
+            self.scroll_widget.setUpdatesEnabled(True)
 
         self._emit_mix()
 
     def _on_row_changed(self) -> None:
+        for row in self._rows:
+            sel = row.get_selection()
+            self._saved_states[sel.index] = (int(round(sel.volume * 100)), sel.enabled)
         self._emit_mix()
 
     def _emit_mix(self) -> None:

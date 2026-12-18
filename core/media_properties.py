@@ -84,6 +84,34 @@ def get_media_properties(filepath: str, player: Any = None) -> MediaProperties:
                 elif channels:
                     props.audio_channels = f"{channels} channels"
 
+            # Fallback to mpv's in-memory track_list to avoid spawning ffprobe subprocess
+            t_list = getattr(mpv, "track_list", None)
+            if isinstance(t_list, list):
+                for tr in t_list:
+                    if not isinstance(tr, dict):
+                        continue
+                    t_type = tr.get("type")
+                    if t_type == "video":
+                        if props.resolution == "-":
+                            tw = tr.get("demux-w")
+                            th = tr.get("demux-h")
+                            if tw and th:
+                                props.resolution = f"{tw} × {th}"
+                        if props.frame_rate == "-":
+                            tfps = tr.get("demux-fps")
+                            if tfps and float(tfps) > 0:
+                                props.frame_rate = f"{float(tfps):.3f}".rstrip("0").rstrip(".")
+                    elif t_type == "audio" and props.audio_channels == "-":
+                        tch = tr.get("demux-channel-count")
+                        if tch == 1:
+                            props.audio_channels = "1 (mono)"
+                        elif tch == 2:
+                            props.audio_channels = "2 (stereo)"
+                        elif tch == 6:
+                            props.audio_channels = "6 (5.1 surround)"
+                        elif tch:
+                            props.audio_channels = f"{tch} channels"
+
             meta = getattr(mpv, "metadata", None)
             if meta and isinstance(meta, dict):
                 if meta.get("title"):

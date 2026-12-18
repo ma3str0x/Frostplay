@@ -1,6 +1,8 @@
 ; Inno Setup Script for Frostplay
 #define MyAppName "Frostplay"
-#define MyAppVersion "1.0.1"
+#ifndef MyAppVersion
+#define MyAppVersion "1.1.0"
+#endif
 #define MyAppPublisher "ma3str0"
 #define MyAppURL "https://github.com/ma3str0x/Frostplay"
 #define MyAppExeName "Frostplay.exe"

@@ -24,7 +24,7 @@ def download_with_progress(url: str, dest_path: str, label: str) -> None:
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
     req = urllib.request.Request(url, headers=headers)
 
-    with urllib.request.urlopen(req) as resp, open(dest_path, "wb") as out_file:
+    with urllib.request.urlopen(req, timeout=60) as resp, open(dest_path, "wb") as out_file:
         total = int(resp.headers.get("content-length", 0))
         downloaded = 0
         block_size = 1024 * 512
@@ -55,8 +55,10 @@ def setup_ffprobe() -> None:
         with zipfile.ZipFile(temp_zip, "r") as z:
             for name in z.namelist():
                 if name.endswith("bin/ffprobe.exe") or name.endswith("ffprobe.exe"):
-                    with z.open(name) as src, open(FFPROBE_TARGET, "wb") as dst:
+                    tmp_target = f"{FFPROBE_TARGET}.tmp"
+                    with z.open(name) as src, open(tmp_target, "wb") as dst:
                         shutil.copyfileobj(src, dst)
+                    os.replace(tmp_target, FFPROBE_TARGET)
                     print(f"[OK] Extracted: {FFPROBE_TARGET}")
                     break
     except Exception as e:
@@ -70,7 +72,7 @@ def get_latest_mpv_url() -> str | None:
     try:
         headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
         req = urllib.request.Request(MPV_API_URL, headers=headers)
-        with urllib.request.urlopen(req) as resp:
+        with urllib.request.urlopen(req, timeout=20) as resp:
             data = json.loads(resp.read().decode("utf-8"))
         for asset in data.get("assets", []):
             name = asset.get("name", "")

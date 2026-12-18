@@ -13,7 +13,7 @@ graph LR
     A["Frostplay_logo.png"] -->|build.py [1/3]| B["Frostplay.ico (256x256)"]
     B -->|build.py [2/3]| C["PyInstaller (frostplay.spec)"]
     C -->|Output: dist/Frostplay| D["Inno Setup (installer.iss)"]
-    D -->|Output: dist_installer| E["Frostplay_Setup_v1.0.0.exe"]
+    D -->|Output: dist_installer| E["Frostplay_Setup_v1.1.0.exe"]
 ```
 
 1. **Application Icon Generation:**  
@@ -21,7 +21,7 @@ graph LR
 2. **PyInstaller Compilation:**  
    Uses [frostplay.spec](file:///d:/Projects/Frostplay/frostplay.spec) in `--onedir` mode (`exclude_binaries=True`), bundling `mpv-2.dll`, `ffprobe.exe`, and the `img/` assets directory. The output is placed in `dist/Frostplay/`.
 3. **Inno Setup Installer Compilation:**  
-   Locates `ISCC.exe` in standard directories or the system `PATH`, compiling the final installer into `dist_installer/Frostplay_Setup_v1.0.0.exe`.
+   Locates `ISCC.exe` in standard directories or the system `PATH`, passes `/DMyAppVersion=<core.__version__>`, and compiles the final installer into `dist_installer/Frostplay_Setup_v<version>.exe` (currently `v1.1.0`).
 4. **Auto-update Installed Version (Dev):**  
    If `D:\Frostplay` exists on the development machine with `Frostplay.exe`, `build.py` automatically synchronizes the new binaries directly, eliminating the need to run the installer manually during development.
 

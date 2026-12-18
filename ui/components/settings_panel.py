@@ -10,7 +10,7 @@ from qfluentwidgets import (
     SubtitleLabel,
 )
 
-from core.config import load_config, save_config
+from core.config import Config, load_config, save_config
 
 
 class SettingsPanel(SimpleCardWidget):  # type: ignore[misc]
@@ -19,9 +19,11 @@ class SettingsPanel(SimpleCardWidget):  # type: ignore[misc]
     wheel_volume_changed = pyqtSignal(bool)
     blanket_fill_changed = pyqtSignal(bool)
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(
+        self, parent: QWidget | None = None, config: Config | None = None
+    ) -> None:
         super().__init__(parent)
-        self.config = load_config()
+        self.config = config if config is not None else load_config()
 
         self.v_layout = QVBoxLayout(self)
         self.v_layout.setContentsMargins(24, 24, 24, 24)

@@ -15,36 +15,48 @@ Frostplay/
 ├── mpv-2.dll                    # libmpv library (Windows)
 ├── ffprobe.exe                  # FFprobe utility (Windows)
 │
-├── core/                        # Business logic (no UI dependencies)
+├── core/                        # Business logic (no UI dependencies except Qt workers)
+│   ├── __init__.py              # Single source of truth for __version__
 │   ├── types.py                 # Shared types: Track, MixSelection, MixPreset
 │   ├── player_interface.py      # ABC player interface
 │   ├── player.py                # Real implementation via python-mpv
 │   ├── fake_player.py           # Test implementation without libmpv
 │   ├── mixer.py                 # Builds lavfi-complex string for audio mixing
+│   ├── blanket_fill.py          # Ambient blurred pillarbox/letterbox filter builder
 │   ├── track_inspector.py       # Extracts audio tracks via ffprobe
-│   └── config.py                # Loads configuration from JSON
+│   ├── media_properties.py      # Extracts media metadata (mpv + ffprobe fallback)
+│   ├── preview_generator.py     # Event-driven background thread for timeline previews
+│   ├── thumbnail.py             # Async history thumbnail cache
+│   ├── perf.py                  # Opt-in performance debug logger (FROSTPLAY_DEBUG=1)
+│   └── config.py                # Loads/saves configuration JSON in %LOCALAPPDATA%
 │
 ├── db/                          # Persistence layer (SQLite)
 │   ├── schema.py                # DB schema initialization and migration
-│   └── history.py               # CRUD for the history table
+│   └── history.py               # CRUD for the history table (add, get, remove, clear)
 │
 ├── ui/                          # Presentation layer (PyQt6 + QFluentWidgets)
 │   ├── main_window.py           # Main window, navigation, orchestration
 │   ├── player_widget.py         # Video rendering widget (mpv wid)
 │   └── components/              # Reusable UI components
 │       ├── player_controls.py   # Play/pause, slider, time, buttons
-│       ├── tracks_panel.py      # Floating audio mixer panel
+│       ├── tracks_panel.py      # Floating audio mixer panel (persists levels)
 │       ├── track_row.py         # Individual track row with volume slider
-│       └── history_panel.py     # Recently opened files panel
+│       ├── history_panel.py     # Recently opened files with search & management
+│       ├── settings_panel.py    # Application settings card
+│       ├── timeline_preview.py  # Hover preview tooltip card above timeline
+│       ├── properties_dialog.py # Media properties modal dialog
+│       └── volume_indicator.py  # Floating OSD pill for volume & status messages
 │
 ├── tests/                       # Tests (pytest + pytest-qt)
 │   ├── fixtures/                # Test fixtures
+│   ├── test_blanket_fill.py     # Blanket Fill filter calculation tests
 │   ├── test_mixer.py            # lavfi-complex builder tests
 │   ├── test_player.py           # MpvPlayer tests (with mocks)
+│   ├── test_timeline_preview.py # Timeline preview & hover slider tests
 │   ├── test_track_inspector.py  # ffprobe parsing tests
-│   ├── test_tracks_panel.py     # Mixer UI component tests
-│   ├── test_history.py          # History CRUD tests
-│   └── test_ui_smoke.py         # Smoke test for main window creation
+│   ├── test_tracks_panel.py     # Mixer UI & level persistence tests
+│   ├── test_history.py          # History CRUD & panel search/clear tests
+│   └── test_ui_smoke.py         # Smoke test for main window & config roundtrip
 │
 ├── docs/                        # Documentation
 └── .github/workflows/ci.yml     # GitHub Actions CI pipeline

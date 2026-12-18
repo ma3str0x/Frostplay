@@ -1,6 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
 import os
-import sys
 
 block_cipher = None
 
@@ -11,10 +10,11 @@ if os.path.exists('mpv-2.dll'):
 if os.path.exists('ffprobe.exe'):
     binaries.append(('ffprobe.exe', '.'))
 
-# Data files to bundle
-datas = [
-    ('img', 'img'),
-]
+# Data files to bundle (only runtime-used icons, excluding unused heavy assets)
+datas = []
+for asset in ('img/Frostplay_logo.png', 'img/Frostplay.ico'):
+    if os.path.exists(asset):
+        datas.append((asset, 'img'))
 
 a = Analysis(
     ['main.py'],
@@ -28,13 +28,44 @@ a = Analysis(
         'PyQt6.QtGui',
         'PyQt6.QtWidgets',
         'PyQt6.QtNetwork',
+        'PyQt6.QtSvg',
+        'PyQt6.QtXml',
         'mpv',
         'win32api',
     ],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=['tkinter', 'unittest'],
+    excludes=[
+        'tkinter',
+        'unittest',
+        'pydoc',
+        'doctest',
+        'pytest',
+        '_pytest',
+        'hypothesis',
+        'mypy',
+        'ruff',
+        'PyQt6.QtQml',
+        'PyQt6.QtQuick',
+        'PyQt6.QtQuickWidgets',
+        'PyQt6.QtWebEngineCore',
+        'PyQt6.QtWebEngineWidgets',
+        'PyQt6.QtMultimedia',
+        'PyQt6.QtMultimediaWidgets',
+        'PyQt6.QtSql',
+        'PyQt6.QtBluetooth',
+        'PyQt6.QtNfc',
+        'PyQt6.QtPositioning',
+        'PyQt6.QtRemoteObjects',
+        'PyQt6.QtSensors',
+        'PyQt6.QtSerialPort',
+        'PyQt6.QtTest',
+        'PyQt6.QtPdf',
+        'PyQt6.QtPdfWidgets',
+        'PyQt6.QtDesigner',
+        'PyQt6.QtHelp',
+    ],
     win_no_prefer_redirects=False,
     win_private_assemblies=False,
     cipher=block_cipher,

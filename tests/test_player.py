@@ -52,6 +52,14 @@ def test_mpv_player_play_pause() -> None:
     player.play_pause()
     assert player.mpv.pause is False
 
+    # When paused at EOF, play_pause should rewind to 0.0 and unpause
+    player.mpv.pause = True
+    player.mpv.eof_reached = True
+    player.mpv.time_pos = 95.0
+    player.play_pause()
+    assert player.mpv.time_pos == 0.0
+    assert player.mpv.pause is False
+
 
 def test_mpv_player_seek() -> None:
     player = MpvPlayer()

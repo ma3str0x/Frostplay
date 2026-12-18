@@ -42,10 +42,10 @@ Frostplay allows playing video files while listening to multiple audio tracks at
 | Shortcut | Action |
 |:---|:---|
 | Space | Play / Pause |
-| Left / Right | Seek backward / forward 10 seconds |
+| Left / Right | Seek −10s / +10s (playing) • Seek −1s / +1s (paused) |
 | F / Double Click | Toggle Fullscreen |
+| Esc | Exit Fullscreen |
 | C | Toggle Crop (Panscan fill vs. original aspect) |
-| B | Toggle Blanket Fill (ambient blur) |
 | Ctrl + I | Media properties |
 | Scroll Wheel | Adjust master volume |
 
